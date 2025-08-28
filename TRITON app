@@ -1,0 +1,182 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:torch_light/torch_light.dart';
+
+void main() {
+  runApp(FlashTextApp());
+}
+
+class FlashTextApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'LiFi Security',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        fontFamily: 'Roboto',
+      ),
+      home: FlashHomePage(),
+    );
+  }
+}
+
+class FlashHomePage extends StatefulWidget {
+  @override
+  _FlashHomePageState createState() => _FlashHomePageState();
+}
+
+class _FlashHomePageState extends State<FlashHomePage> {
+  final TextEditingController _controller = TextEditingController();
+  bool _isTransmitting = false;
+
+  Future<void> _transmitLight(String text) async {
+    if (_isTransmitting) return;
+
+    setState(() {
+      _isTransmitting = true;
+    });
+
+    // Use 500ms for "hello", 800ms for other texts.
+    int duration = text.trim().toLowerCase() == "hello" ? 500 : 800;
+
+    try {
+      if (await TorchLight.isTorchAvailable()) {
+        await TorchLight.enableTorch();
+        await Future.delayed(Duration(milliseconds: duration));
+        await TorchLight.disableTorch();
+      } else {
+        print("Torch not available on this device.");
+      }
+    } on Exception catch (e) {
+      print("Torch error: $e");
+    }
+
+    setState(() {
+      _isTransmitting = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _isTransmitting = false;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      // Refined gradient background.
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.blueGrey.shade900, Colors.black],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: Text('LiFi Security'),
+          centerTitle: true,
+          backgroundColor: Colors.teal[700],
+          elevation: 4,
+        ),
+        body: Center(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24),
+              child: Card(
+                color: Colors.grey[850],
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
+                elevation: 8,
+                child: Padding(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.flash_on,
+                          size: 100, color: Colors.amberAccent),
+                      SizedBox(height: 20),
+                      Text(
+                        'LiFi Flash Transmitter',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Securely transmit your password via flashlight',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.grey[400],
+                        ),
+                      ),
+                      SizedBox(height: 30),
+                      TextField(
+                        controller: _controller,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 20, color: Colors.white),
+                        decoration: InputDecoration(
+                          labelText: 'Enter your password',
+                          labelStyle: TextStyle(color: Colors.tealAccent),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: Colors.tealAccent),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: Colors.teal),
+                          ),
+                          filled: true,
+                          fillColor: Colors.black87,
+                        ),
+                      ),
+                      SizedBox(height: 30),
+                      ElevatedButton.icon(
+                        onPressed: _isTransmitting
+                            ? null
+                            : () {
+                          String input =
+                          _controller.text.trim().toLowerCase();
+                          if (input.isEmpty) return;
+                          int delay =
+                          input == 'hello' ? 500 : 800;
+                          _transmitLight(input);
+                        },
+                        icon: Icon(Icons.send, size: 28),
+                        label: Text(
+                          _isTransmitting
+                              ? 'Transmitting...'
+                              : 'Transmit',
+                          style: TextStyle(
+                              fontSize: 20, fontWeight: FontWeight.bold),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor:
+                          Colors.tealAccent[700], // Updated parameter
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 40, vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 8,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
